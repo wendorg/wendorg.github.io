@@ -1,0 +1,38 @@
+name: Sorakurabe home
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+  schedule:
+    - cron: '22,52 * * * *'
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: pages
+  cancel-in-progress: false
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    environment:
+      name: github-pages
+      url: ${{ steps.publish.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Assemble the homepage from the published weather app
+        run: |
+          mkdir public
+          cp ads.txt sitemap.xml robots.txt public/
+          curl -fSs --max-time 35 --retry 2 "https://wendorg.github.io/weather_site_compare/index.html?build=$GITHUB_RUN_ID" -o source.html
+          python3 home.py
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: public
+      - name: Wait for artifact indexing
+        run: sleep 6
+      - uses: actions/deploy-pages@v4
+        id: publish
